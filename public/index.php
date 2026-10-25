@@ -84,6 +84,27 @@ function requireAdmin(): array
     ];
 }
 
+function hallEditCsrfToken(): string
+{
+    if (
+        !isset($_SESSION['hall_edit_csrf_token'])
+        || !is_string($_SESSION['hall_edit_csrf_token'])
+    ) {
+        $_SESSION['hall_edit_csrf_token'] = bin2hex(random_bytes(32));
+    }
+
+    return $_SESSION['hall_edit_csrf_token'];
+}
+
+function hallEditCsrfIsValid(mixed $submittedToken): bool
+{
+    $expectedToken = $_SESSION['hall_edit_csrf_token'] ?? null;
+
+    return is_string($expectedToken)
+        && is_string($submittedToken)
+        && hash_equals($expectedToken, $submittedToken);
+}
+
 switch ($page) {
     case 'health':
         renderLayoutStart('Проверка приложения');
@@ -274,6 +295,140 @@ switch ($page) {
         require __DIR__ . '/../resources/views/admin/halls.php';
         break;
 
+    case 'admin_hall_edit':
+        requireAdmin();
+
+        if (!in_array($_SERVER['REQUEST_METHOD'], ['GET', 'POST'], true)) {
+            http_response_code(405);
+            header('Allow: GET, POST');
+            exit('Метод запроса не поддерживается.');
+        }
+
+        $hallId = filter_var(
+            $_GET['id'] ?? null,
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
+
+        if ($hallId === false || $hallId === null) {
+            http_response_code(400);
+            exit('Некорректный номер зала.');
+        }
+
+        try {
+            $pdo = \App\Database\Connection::get();
+
+            $statement = $pdo->prepare(
+                'SELECT
+                    id,
+                    name,
+                    description,
+                    rows_count,
+                    seats_per_row_count,
+                    is_active
+                 FROM halls
+                 WHERE id = :id
+                 LIMIT 1'
+            );
+
+            $statement->execute(['id' => $hallId]);
+
+            $hall = $statement->fetch(\PDO::FETCH_ASSOC);
+        } catch (Throwable $exception) {
+            error_log(
+                'Ошибка загрузки зала: '
+                . $exception->getMessage()
+            );
+
+            http_response_code(500);
+            exit('Не удалось загрузить зал. Попробуйте позже.');
+        }
+
+        if ($hall === false) {
+            http_response_code(404);
+            exit('Зал не найден.');
+        }
+
+        $errors = [];
+
+        $name = (string) $hall['name'];
+        $description = (string) ($hall['description'] ?? '');
+
+        $csrfToken = hallEditCsrfToken();
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!hallEditCsrfIsValid($_POST['csrf_token'] ?? null)) {
+                http_response_code(403);
+                exit(
+                    'Не удалось проверить форму. '
+                    . 'Обновите страницу и повторите отправку.'
+                );
+            }
+
+            $submittedName = $_POST['name'] ?? '';
+            $submittedDescription = $_POST['description'] ?? '';
+
+            if (
+                !is_string($submittedName)
+                || !is_string($submittedDescription)
+            ) {
+                http_response_code(400);
+                exit('Некорректные данные формы.');
+            }
+
+            $name = trim($submittedName);
+            $description = trim($submittedDescription);
+
+            if ($name === '') {
+                $errors[] = 'Введите название зала.';
+            } elseif (
+                preg_match('/\A.{1,255}\z/us', $name) !== 1
+            ) {
+                $errors[] = 'Название должно содержать не более 255 символов.';
+            }
+
+            if (
+                preg_match('/\A.{0,5000}\z/us', $description) !== 1
+            ) {
+                $errors[] = 'Описание должно содержать не более 5000 символов.';
+            }
+
+            if ($errors === []) {
+                try {
+                    $statement = $pdo->prepare(
+                        'UPDATE halls
+                         SET
+                            name = :name,
+                            description = :description,
+                            updated_at = CURRENT_TIMESTAMP
+                         WHERE id = :id'
+                    );
+
+                    $statement->execute([
+                        'name' => $name,
+                        'description' => $description === ''
+                            ? null
+                            : $description,
+                        'id' => $hallId,
+                    ]);
+
+                    header('Location: /?page=admin_halls', true, 303);
+                    exit;
+                } catch (Throwable $exception) {
+                    error_log(
+                        'Ошибка сохранения зала: '
+                        . $exception->getMessage()
+                    );
+
+                    $errors[] = 'Не удалось сохранить изменения. Попробуйте позже.';
+                }
+            }
+        }
+
+        require __DIR__ .
+        '/../resources/views/admin/hall_edit.php';
+        break;
+        
     case 'home':
     default:
         renderClientView('index.html');

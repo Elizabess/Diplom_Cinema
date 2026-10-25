@@ -3,24 +3,38 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Кинозалы</title>
+
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: Arial, sans-serif;
             margin: 0;
+            color: #222;
             background: #f4f4f4;
         }
 
-        header {
+        .page-header {
             background: #7b5be6;
             color: #fff;
             padding: 20px 32px;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 16px;
+        }
+
+        .page-header h1 {
+            margin: 0;
         }
 
         main {
+            max-width: 1200px;
+            margin: 0 auto;
             padding: 32px;
         }
 
@@ -32,20 +46,57 @@
             margin-bottom: 20px;
         }
 
+        .card h2 {
+            margin-top: 0;
+        }
+
+        .field {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: bold;
+        }
+
+        input {
+            display: block;
+            padding: 10px;
+            width: 100%;
+            border: 1px solid #bbb;
+            border-radius: 4px;
+            font: inherit;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
         table {
             width: 100%;
             border-collapse: collapse;
         }
 
-        th, td {
+        th,
+        td {
             padding: 12px;
             border-bottom: 1px solid #eee;
             text-align: left;
+            vertical-align: middle;
+        }
+
+        th {
+            background: #f7f5ff;
         }
 
         a {
-            color: #7b5be6;
+            color: #6546ca;
             text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
         }
 
         .logout {
@@ -62,11 +113,13 @@
             font-weight: bold;
         }
 
-        input {
-            padding: 10px;
-            margin-bottom: 12px;
-            width: 100%;
-            box-sizing: border-box;
+        .error {
+            color: #a32020;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            border: 1px solid #efb5b5;
+            border-radius: 4px;
+            background: #fff0f0;
         }
 
         button {
@@ -76,94 +129,188 @@
             border: 0;
             border-radius: 4px;
             cursor: pointer;
+            font: inherit;
+        }
+
+        button:hover {
+            background: #6546ca;
+        }
+
+        max-width: 600px {
+            .page-header {
+                padding: 20px;
+            }
+
+            main {
+                padding: 16px;
+            }
+
+            .card {
+                padding: 16px;
+            }
         }
     </style>
 </head>
+
 <body>
-    <header>
+    <header class="page-header">
         <h1>Кинозалы</h1>
-        <a class="logout" href="/?page=logout">Выйти</a>
+
+        <a class="logout" href="/?page=logout">
+            Выйти
+        </a>
     </header>
 
     <main>
-        <div class="card">
+        <?php if (!empty($error)): ?>
+            <div class="error" role="alert">
+                <?= htmlspecialchars(
+                    $error,
+                    ENT_QUOTES | ENT_SUBSTITUTE,
+                    'UTF-8'
+                ) ?>
+            </div>
+        <?php endif; ?>
+
+        <section class="card">
             <h2>Добавить зал</h2>
 
-            <?php if (!empty($error)): ?>
-                <p style="color:#c62828;"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p>
-            <?php endif; ?>
-
             <form method="post" action="/?page=admin_halls">
-                <label>
-                    Название зала
+                <div class="field">
+                    <label for="hall-name">
+                        Название зала
+                    </label>
 
-                    <input type="text" name="name" required>
-                </label>
+                    <input
+                        id="hall-name"
+                        type="text"
+                        name="name"
+                        maxlength="255"
+                        required
+                    >
+                </div>
 
-                <label>
-                    Количество рядов
+                <div class="field">
+                    <label
+                    for="hall-rows">
+                        Количество рядов
+                    </label>
 
-                    <input type="number" name="rows_count" min="1" max="30" value="10" required>
-                </label>
+                    <input
+                        id="hall-rows"
+                        type="number"
+                        name="rows_count"
+                        min="1"
+                        max="30"
+                        step="1"
+                        value="10"
+                        required
+                    >
+                </div>
 
-                <label>
-                    Мест в ряду
+                <div class="field">
+                    <label for="hall-seats">
+                        Мест в ряду
+                    </label>
 
-                    <input type="number" name="seats_per_row" min="1" max="30" value="12" required>
-                </label>
+                    <input
+                        id="hall-seats"
+                        type="number"
+                        name="seats_per_row"
+                        min="1"
+                        max="30"
+                        step="1"
+                        value="12"
+                        required
+                    >
+                </div>
 
-                <button type="submit">Создать зал</button>
+                <button type="submit">
+                    Создать зал
+                </button>
             </form>
-        </div>
+        </section>
 
-        <div class="card">
+        <section class="card">
             <h2>Список залов</h2>
 
             <?php if (empty($halls)): ?>
-                <p>Залов пока нет.</p>
+                <?php if (!empty($error)): ?>
+                    <p>
+                        Список залов сейчас недоступен
+                        или не содержит данных.
+                        Подробности ошибки указаны выше.
+                    </p>
+                <?php else: ?>
+                    <p>Залов пока нет.</p>
+                <?php endif; ?>
             <?php else: ?>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Название</th>
-                            <th>Ряды</th>
-                            <th>Мест в ряду</th>
-                            <th>Статус зала</th>
-                            <th>Действия</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($halls as $hall): ?>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
                             <tr>
-                                <td><?= (int) $hall['id'] ?></td>
-                                <td><?= htmlspecialchars($hall['name'], ENT_QUOTES, 'UTF-8') ?></td>
-                                <td><?= (int) $hall['rows_count'] ?></td>
-                                <td><?= (int) $hall['seats_per_row'] ?></td>
-                                <td>
-                                    <?php if (!empty($hall['is_sales_open'])): ?>
-                                        <span class="status-open">Открыта</span>
-                                    <?php else: ?>
-                                        <span
-
-
-class="status-closed">Приостановлена</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td>
-                                    <a href="/?page=admin_hall_edit&id=<?= (int) $hall['id'] ?>">Редактировать</a>
-                                </td>
+                                <th scope="col">ID</th>
+                                <th scope="col">Название</th>
+                                <th scope="col">Ряды</th>
+                                <th scope="col">Мест в ряду</th>
+                                <th scope="col">Статус зала</th>
+                                <th scope="col">Действия</th>
                             </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            <?php endif; ?>
-        </div>
+                        </thead>
 
-        <p><a href="/?page=admin">Назад в панель администратора</a></p>
+                        <tbody>
+                            <?php foreach ($halls as $hall): ?>
+                                <tr>
+                                    <td>
+                                        <?= (int) $hall['id'] ?>
+                                    </td>
+
+                                    <td>
+                                        <?= htmlspecialchars(
+                                            (string) $hall['name'],
+                                            ENT_QUOTES | ENT_SUBSTITUTE,
+                                            'UTF-8'
+                                        ) ?>
+                                    </td>
+
+                                    <td>
+                                        <?= (int) $hall['rows_count'] ?>
+                                    </td>
+
+                                    <td>
+                                        <?= (int) $hall['seats_per_row'] ?>
+                                    </td>
+
+                                    <td>
+                                        <?php if (!empty($hall['is_active'])): ?>
+                                            <span class="status-open">
+                                                Активен
+                                            </span>
+                                        <?php else: ?>
+                                            <span class="status-closed">
+                                                Неактивен
+                                            </span>
+                                        <?php endif; ?>
+                                    </td>
+
+                                    <td>
+                                        <a href="/?page=admin_hall_edit&amp;id=<?= (int) $hall['id'] ?>">
+                                            Редактировать
+                                        </a>
+                                    </td>
+                                    </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </section>
+
+        <p>
+            <a href="/?page=admin">
+                Назад в панель администратора
+            </a>
+        </p>
     </main>
 </body>
 </html>
-
-
-
