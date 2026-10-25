@@ -204,6 +204,76 @@ switch ($page) {
         header('Location: /?page=login');
         exit;
 
+    case 'admin_halls':
+        $admin = requireAdmin();
+
+        $error = '';
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $name = trim((string) ($_POST['name'] ?? ''));
+            $rowsCount = (int) ($_POST['rows_count'] ?? 0);
+            $seatsPerRow = (int) ($_POST['seats_per_row'] ?? 0);
+
+            if ($name === '') {
+                $error = 'Введите название зала.';
+            } elseif ($rowsCount < 1 || $rowsCount > 30) {
+                $error = 'Количество рядов должно быть от 1 до 30.';
+            } elseif ($seatsPerRow < 1 || $seatsPerRow > 30) {
+                $error = 'Количество мест в ряду должно быть от 1 до 30.';
+            } else {
+                try {
+                    $pdo = \App\Database\Connection::get();
+
+                    $statement = $pdo->prepare(
+                        'INSERT INTO halls (
+                            name,
+                            rows_count,
+                            seats_per_row_count,
+                            is_active
+                            )
+                         VALUES (
+                            :name,
+                            :rows_count,
+                            :seats_per_row, 0)'
+                    );
+
+                    $statement->execute([
+                        'name' => $name,
+                        'rows_count' => $rowsCount,
+                        'seats_per_row' => $seatsPerRow,
+                    ]);
+
+                    header('Location: /?page=admin_halls');
+                    exit;
+                } catch (Throwable $exception) {
+                    $error = 'Не удалось создать зал.';
+                }
+            }
+        }
+
+        try {
+            $pdo = \App\Database\Connection::get();
+
+            $statement = $pdo->query(
+                'SELECT 
+                    id,
+                    name,
+                    rows_count,
+                    seats_per_row_count AS seats_per_row,
+                    is_active
+                 FROM halls
+                 ORDER BY id'
+            );
+
+            $halls = $statement->fetchAll();
+        } catch (Throwable $exception) {
+            $halls = [];
+            $error = 'Не удалось получить список залов.';
+        }
+
+        require __DIR__ . '/../resources/views/admin/halls.php';
+        break;
+
     case 'home':
     default:
         renderClientView('index.html');
