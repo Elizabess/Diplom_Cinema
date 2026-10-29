@@ -429,6 +429,10 @@ switch ($page) {
         '/../resources/views/admin/hall_edit.php';
         break;
         
+    case 'admin_hall_seats':
+        require __DIR__ . '/../src/Admin/hall_seats.php';
+        break;
+        
     case 'home':
     default:
         renderClientView('index.html');

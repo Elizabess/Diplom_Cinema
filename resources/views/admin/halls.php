@@ -297,6 +297,12 @@
                                         <a href="/?page=admin_hall_edit&amp;id=<?= (int) $hall['id'] ?>">
                                             Редактировать
                                         </a>
+
+                                        |
+
+                                        <a href="/?page=admin_hall_seats&amp;id=<?= (int) $hall['id'] ?>">
+                                            Настроить местах
+                                        </a>
                                     </td>
                                     </tr>
                             <?php endforeach; ?>
