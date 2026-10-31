@@ -437,6 +437,11 @@ switch ($page) {
     case 'admin_movie_edit':
         require __DIR__ . '/../src/Admin/movies.php';
         break;
+     
+    case 'admin_screenings':
+    case 'admin_screening_edit':
+        require __DIR__ . '/../src/Admin/screenings.php';
+        break;
         
     case 'home':
     default:
