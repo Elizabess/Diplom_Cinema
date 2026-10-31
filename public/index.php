@@ -152,7 +152,7 @@ switch ($page) {
         break;
 
     case 'hall':
-        renderClientView('hall.html');
+        require __DIR__ . '/../src/Client/hall.php';
         break;
 
     case 'payment':

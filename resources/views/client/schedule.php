@@ -141,7 +141,7 @@
 
                         <a
                             class="select-button"
-                            href="/?page=hall&amp;screening_id=<?= (int) $screening['id'] ?>"
+                            href="/index.php?page=hall&amp;screening_id=<?= (int) $screening['id'] ?>"
                         >
                             Выбрать места
                         </a>
