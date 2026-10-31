@@ -54,7 +54,7 @@ function renderClientView(string $filename): void
         return;
     }
 
-    $path = __DIR__ . '/../resources/views/layouts/client/' . $filename;
+    $path = __DIR__ . '/../resources/views/client/' . $filename;
 
     if (!is_file($path)) {
         http_response_code(500);
@@ -442,7 +442,11 @@ switch ($page) {
     case 'admin_screening_edit':
         require __DIR__ . '/../src/Admin/screenings.php';
         break;
-        
+       
+    case 'schedule':
+        require __DIR__ . '/../src/Client/schedule.php';
+        break;
+
     case 'home':
     default:
         renderClientView('index.html');
