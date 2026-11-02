@@ -442,10 +442,6 @@ switch ($page) {
     case 'admin_screening_edit':
         require __DIR__ . '/../src/Admin/screenings.php';
         break;
-       
-    case 'schedule':
-        require __DIR__ . '/../src/Client/schedule.php';
-        break;
 
     case 'booking_create':
         require __DIR__ . '/../src/Client/booking_create.php';
@@ -454,9 +450,10 @@ switch ($page) {
     case 'booking_result':
         require __DIR__ . '/../src/Client/booking_result.php';
         break;
-        
+    
+    case 'schedule':
     case 'home':
     default:
-        renderClientView('index.html');
+        require __DIR__ . '/../src/Client/home.php';
         break;
 }
