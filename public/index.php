@@ -9,6 +9,29 @@ header('Content-Type: text/html; charset=utf-8');
 
 $page = $_GET['page'] ?? 'home';
 
+if (
+    !is_string($page)
+    || preg_match('/\A[a-z][a-z0-9_]{0,63}\z/', $page) !== 1
+) {
+    http_response_code(400);
+
+    echo '<!doctype html>';
+    echo '<html lang="ru">';
+    echo '<head>';
+    echo '<meta charset="UTF-8">';
+    echo '<title>Некорректный адрес</title>';
+    echo '</head>';
+    echo '<body>';
+    echo '<h1>Некорректный адрес страницы</h1>';
+    echo '<p><a href="/index.php?page=home">';
+    echo 'Открыть афишу';
+    echo '</a></p>';
+    echo '</body>';
+    echo '</html>';
+
+    exit;
+}
+
 function renderLayoutStart(string $title): void
 {
     echo '<!doctype html>';
@@ -107,6 +130,8 @@ function hallEditCsrfIsValid(mixed $submittedToken): bool
 
 switch ($page) {
     case 'health':
+        requireAdmin();
+
         renderLayoutStart('Проверка приложения');
 
         echo '<h1>Приложение работает</h1>';
@@ -116,6 +141,8 @@ switch ($page) {
         break;
 
     case 'tables':
+        requireAdmin();
+
         renderLayoutStart('Таблицы базы данных');
 
         try {
@@ -138,14 +165,15 @@ switch ($page) {
 
             echo '</ul>';
         } catch (Throwable $exception) {
+            error_log(
+                'Ошибка технической проверки базы: '
+                . $exception->getMessage()
+            );
+
             http_response_code(500);
 
             echo '<h1>Ошибка подключения к базе данных</h1>';
-            echo '<pre>' . htmlspecialchars(
-                $exception->getMessage(),
-                ENT_QUOTES,
-                'UTF-8'
-            ) . '</pre>';
+            echo '<p>Подробности записаны в журнале сервера.</p>';
         }
 
         renderLayoutEnd();
@@ -453,7 +481,27 @@ switch ($page) {
     
     case 'schedule':
     case 'home':
-    default:
         require __DIR__ . '/../src/Client/home.php';
+        break;
+
+    default:
+        http_response_code(404);
+
+        echo '<!doctype html>';
+        echo '<html lang="ru">';
+        echo '<head>';
+        echo '<meta charset="UTF-8">';
+        echo '<meta name="viewport" '
+            . 'content="width=device-width, initial-scale=1.0">';
+        echo '<title>Страница не найдена</title>';
+        echo '</head>';
+        echo '<body>';
+        echo '<h1>Страница не найдена</h1>';
+        echo '<p>Проверьте адрес или вернитесь на афишу.</p>';
+        echo '<p><a href="/index.php?page=home">';
+        echo 'Открыть афишу';
+        echo '</a></p>';
+        echo '</body>';
+        echo '</html>';
         break;
 }
