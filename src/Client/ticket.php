@@ -1,5 +1,10 @@
 <?php
 
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
+
 function clientTicketEscape(string $value): string
 {
     return htmlspecialchars(
@@ -57,6 +62,104 @@ function clientTicketMoney(?string $value): string
     ) . ' ₽';
 }
 
+function clientTicketPublicBaseUrl(): string
+{
+    $configPath = dirname(__DIR__, 2)
+        . '/config/public.php';
+
+    if (!is_file($configPath)) {
+        throw new RuntimeException(
+            'Не найден config/public.php.'
+        );
+    }
+
+    $config = require $configPath;
+
+    if (
+        !is_array($config)
+        || !isset($config['base_url'])
+        || !is_string($config['base_url'])
+    ) {
+        throw new RuntimeException(
+            'В config/public.php не задан base_url.'
+        );
+    }
+
+    $baseUrl = rtrim(
+        trim($config['base_url']),
+        '/'
+    );
+
+    if (
+        filter_var($baseUrl, FILTER_VALIDATE_URL) === false
+    ) {
+        throw new RuntimeException(
+            'Некорректный base_url.'
+        );
+    }
+
+    $parts = parse_url($baseUrl);
+
+    if (
+        $parts === false
+        || !in_array(
+            $parts['scheme'] ?? '',
+            ['http', 'https'],
+            true
+        )
+        || empty($parts['host'])
+        || isset($parts['user'])
+        || isset($parts['pass'])
+        || isset($parts['query'])
+        || isset($parts['fragment'])
+        || (
+            isset($parts['path'])
+            && $parts['path'] !== ''
+        )
+    ) {
+        throw new RuntimeException(
+            'base_url должен содержать только '
+            . 'http/https, адрес сервера '
+            . 'и необязательный порт.'
+        );
+    }
+
+    return $baseUrl;
+}
+
+function clientTicketQrDataUri(string $url): string
+{
+    if (!class_exists(Writer::class)) {
+        throw new RuntimeException(
+            'Не установлена библиотека bacon/bacon-qr-code.'
+        );
+    }
+
+    if (!extension_loaded('iconv')) {
+        throw new RuntimeException(
+            'Не подключено расширение iconv.'
+        );
+    }
+
+    if (!class_exists(XMLWriter::class)) {
+        throw new RuntimeException(
+            'Не подключено расширение XMLWriter.'
+        );
+    }
+
+    $renderer = new ImageRenderer(
+        new RendererStyle(360, 32),
+        new SvgImageBackEnd()
+    );
+
+    $writer = new Writer($renderer);
+
+    $svg = $writer->writeString($url);
+
+    return 'data:image/svg+xml;base64,'
+        . base64_encode($svg);
+}
+
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 if ($method !== 'GET') {
@@ -78,16 +181,22 @@ $ticketPrice = '';
 $ticketStatusText = '';
 $ticketSeatType = '';
 
+$ticketQrDataUri = '';
+$ticketQrError = '';
+
 $code = $_GET['code'] ?? null;
 
 try {
     if ($code !== null) {
         if (
             !is_string($code)
-            || preg_match('/\A[a-f0-9]{64}\z/', $code) !== 1
+            || preg_match('/\A[a-f0-9]{64}\z/',
+            $code) !== 1
         ) {
             http_response_code(404);
-            $error = 'Билет не найден. Проверьте код или ссылку.';
+
+            $error =
+                'Билет не найден. Проверьте код или ссылку.';
         } else {
             $pdo = \App\Database\Connection::get();
 
@@ -152,8 +261,7 @@ try {
 
                 $ticketSeatType = match (
                     (string) $loadedTicket['seat_type']
-                )
-                {
+                ) {
                     'standard' => 'Обычное',
                     'vip' => 'VIP',
                     default => 'Неизвестный тип',
@@ -166,6 +274,28 @@ try {
                     );
 
                 $ticket = $loadedTicket;
+
+                try {
+                    $absoluteTicketUrl =
+                        clientTicketPublicBaseUrl()
+                        . $ticketUrl;
+
+                    $ticketQrDataUri = clientTicketQrDataUri(
+                        $absoluteTicketUrl
+                    );
+
+                } catch (Throwable $qrException) {
+                    error_log(
+                        'Ошибка QR-кода билета: '
+                        . $qrException->getMessage()
+                    );
+
+                    $ticketQrError =
+                        'QR-код сейчас недоступен. '
+                        . 'Сам билет доступен: '
+                        . 'используйте его текстовый код '
+                        . 'или сохранённую ссылку.';
+                }
             }
         }
     }
@@ -179,12 +309,10 @@ try {
     http_response_code(500);
 
     $ticket = null;
+
     $error =
         'Не удалось загрузить билет. Попробуйте позже.';
 }
 
 require dirname(__DIR__, 2)
     . '/resources/views/client/ticket.php';
-
-
-

@@ -245,5 +245,36 @@ input:focus-visible {
     }
 }
 
+.ticket-qr-section {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px dashed #aaa;
+    text-align: center;
+    break-inside: avoid;
+}
+
+.ticket-qr-image {
+    display: block;
+    width: 240px;
+    max-width: 100%;
+    height: auto;
+    margin: 16px auto;
+    background: #fff;
+}
+
+@media print {
+    .ticket-qr-section {
+        margin-top: 6mm;
+        padding-top: 4mm;
+        break-inside: avoid;
+    }
+
+    .ticket-qr-image {
+        width: 45mm;
+        height: auto;
+        margin: 4mm auto;
+    }
+}
+
 
 

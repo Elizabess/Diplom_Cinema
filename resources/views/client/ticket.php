@@ -85,8 +85,8 @@
                         id="ticket-code-hint"
                         class="ticket-hint"
                     >
-                        Для новых билетов код состоит
-                        из 64 символов: цифр и букв a–f.
+                        Код состоит из 64 символов:
+                        цифр и букв a–f.
                         Это не номер билета
                         и не идентификатор всей операции.
                     </p>
@@ -97,8 +97,8 @@
                 </form>
 
                 <p class="ticket-hint">
-                    Не публикуйте код: он предоставляет
-                    доступ к просмотру билета.
+                    Не публикуйте код:
+                    он предоставляет доступ к билету.
                 </p>
 
                 <p>
@@ -135,8 +135,8 @@
                         <dd>
                             <?= clientTicketEscape(
                                 (string) $ticket['hall_name']
-                                ) ?>
-                        </dd>
+                            ) ?>
+                            </dd>
                     </div>
 
                     <div>
@@ -222,7 +222,35 @@
                     </p>
                 <?php endif; ?>
 
-                <section class="ticket-code-section">
+                <section class="ticket-qr-section">
+                    <h3>QR-код билета</h3>
+
+                    <?php if ($ticketQrDataUri !== ''): ?>
+                        <img
+                            class="ticket-qr-image"
+                            src="<?= clientTicketEscape($ticketQrDataUri) ?>"
+                            alt="QR-код со ссылкой на этот билет"
+                            width="240"
+                            height="240"
+                        >
+
+                        <p class="ticket-hint">
+                            QR-код содержит ссылку
+                            на страницу этого билета.
+                        </p>
+
+                    <?php else: ?>
+                        <p
+                            class="ticket-notice ticket-notice-error"
+                            role="status"
+                        >
+                            <?= clientTicketEscape($ticketQrError) ?>
+                        </p>
+                    <?php endif; ?>
+                </section>
+
+                <section
+                class="ticket-code-section">
                     <h3>Код билета</h3>
 
                     <code class="ticket-code"><?= clientTicketEscape(
@@ -230,7 +258,8 @@
                     ) ?></code>
 
                     <p class="ticket-hint">
-                        Не передавайте код посторонним.
+                        Не передавайте посторонним
+                        код, QR-код и секретную ссылку.
                     </p>
                 </section>
             </article>
@@ -240,7 +269,7 @@
 
                 <p>
                     Сохраните ссылку на эту страницу
-                    или распечатайте билет.
+                    или распечатайте билет вместе с QR-кодом.
                 </p>
 
                 <div class="ticket-actions">
@@ -253,7 +282,7 @@
 
                     <a href="/index.php?page=schedule">
                         К расписанию
-                        </a>
+                    </a>
                 </div>
 
                 <noscript>
@@ -268,6 +297,12 @@
                     <a href="<?= clientTicketEscape($ticketUrl) ?>">
                         Постоянная ссылка на этот билет
                     </a>
+                </p>
+
+                <p class="ticket-hint">
+                    QR-код открывает билет.
+                    Он не подтверждает оплату
+                    и не отмечает посещение.
                 </p>
 
                 <p class="ticket-hint">
