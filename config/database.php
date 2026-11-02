@@ -2,13 +2,78 @@
 
 declare(strict_types=1);
 
-$host = 'localhost';
-$port = '3306';
-$dbname = 'cinema_booking';
-$username = 'cinema_user';
-$password = 'CinemaPassword_2026!';
+$localConfigPath = __DIR__ . '/database.local.php';
 
-$dsn = "mysql:host={$host};port={$port};dbname={$dbname};charset=utf8mb4";
+if (!is_file($localConfigPath)) {
+    throw new RuntimeException(
+        'Не найден config/database.local.php. '
+        . 'Создайте его по образцу config/database.example.php.'
+    );
+}
+
+$config = require $localConfigPath;
+
+if (!is_array($config)) {
+    throw new RuntimeException(
+        'config/database.local.php должен возвращать массив настроек.'
+    );
+}
+
+$requiredKeys = [
+    'host',
+    'port',
+    'dbname',
+    'username',
+    'password',
+];
+
+foreach ($requiredKeys as $key) {
+    if (
+        !array_key_exists($key, $config)
+        || !is_string($config[$key])
+    ) {
+        throw new RuntimeException(
+            'В локальной конфигурации отсутствует '
+            . 'или некорректно задан параметр: '
+            . $key
+        );
+    }
+}
+
+if (
+    $config['host'] === ''
+    || $config['dbname'] === ''
+    || $config['username'] === ''
+) {
+    throw new RuntimeException(
+        'Адрес сервера, имя базы и пользователь '
+        . 'не должны быть пустыми.'
+    );
+}
+
+$port = filter_var(
+    $config['port'],
+    FILTER_VALIDATE_INT,
+    [
+        'options' => [
+            'min_range' => 1,
+            'max_range' => 65535,
+        ],
+    ]
+);
+
+if ($port === false) {
+    throw new RuntimeException(
+        'Некорректный порт MySQL.'
+    );
+}
+
+$dsn = sprintf(
+    'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
+    $config['host'],
+    $port,
+    $config['dbname']
+);
 
 $options = [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -16,5 +81,9 @@ $options = [
     PDO::ATTR_EMULATE_PREPARES => false,
 ];
 
-return new PDO($dsn, $username, $password, $options);
-
+return new PDO(
+    $dsn,
+    $config['username'],
+    $config['password'],
+    $options
+);
