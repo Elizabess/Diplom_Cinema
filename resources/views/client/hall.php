@@ -84,19 +84,21 @@
         <?php endif; ?>
 
         <?php if ($previewReady): ?>
-            <section class="booking-card preview" role="status">
+            <section class="booking-card preview">
                 <h2>Выбор проверен сервером</h2>
 
                 <ul>
                     <?php foreach ($selectionSummary as $seat): ?>
                         <li>
-                            Ряд <?= $seat['row'] ?>,
-                            место <?= $seat['number'] ?>,
+                            Ряд <?= (int) $seat['row'] ?>,
+                            место <?= (int) $seat['number'] ?>,
                             <?= $seat['type'] === 'vip'
                                 ? 'VIP'
                                 : 'обычное' ?> —
                             <?= clientHallEscape(
-                                clientHallMoney($seat['price'])
+                                clientHallMoney(
+                                    (int) $seat['price']
+                                )
                             ) ?>
                         </li>
                     <?php endforeach; ?>
@@ -111,8 +113,60 @@
 
                 <p>
                     Это проверка выбора, а не бронирование.
-                    Билеты не созданы, места не удерживаются.
+                    До подтверждения места не удерживаются.
                 </p>
+
+                <?php
+                $bookingRequestIsValid =
+                    isset($bookingRequest)
+                    && is_string($bookingRequest)
+                    && preg_match(
+                        '/\A[a-f0-9]{64}\z/',
+                        $bookingRequest
+                    ) === 1;
+                ?>
+
+                <?php if ($bookingRequestIsValid): ?>
+                    <form
+                        id="booking-confirm-form"
+                        method="post"
+                        action="/index.php?page=booking_create"
+                    >
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="<?= clientHallEscape($csrfToken) ?>"
+                        >
+
+                        <input
+                            type="hidden"
+                            name="booking_request"
+                            value="<?= clientHallEscape($bookingRequest) ?>"
+                        >
+
+                        <div class="booking-actions">
+                            <button type="submit">
+                                Забронировать выбранные места
+                            </button>
+                        </div>
+                    </form>
+
+                    <p class="booking-note">
+                        Будет забронирован список,
+                        показанный выше.
+                        Если изменили кресла на схеме,
+                        сначала снова нажмите «Проверить выбор».
+                    </p>
+
+                <?php else: ?>
+                    <p class="notice notice-error">
+                        Черновик бронирования не создан.
+                        Проверьте обработчик src/Client/hall.php:
+                        после успешной проверки выбора он должен
+                        сформировать переменную $bookingRequest
+                        и сохранить черновик в сессии.
+                    </p>
+                <?php endif; ?>
             </section>
         <?php endif; ?>
 

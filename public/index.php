@@ -447,6 +447,14 @@ switch ($page) {
         require __DIR__ . '/../src/Client/schedule.php';
         break;
 
+    case 'booking_create':
+        require __DIR__ . '/../src/Client/booking_create.php';
+        break;
+
+    case 'booking_result':
+        require __DIR__ . '/../src/Client/booking_result.php';
+        break;
+        
     case 'home':
     default:
         renderClientView('index.html');

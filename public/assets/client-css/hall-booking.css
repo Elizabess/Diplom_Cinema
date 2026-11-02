@@ -255,3 +255,13 @@ a {
         padding: 18px;
     }
 }
+
+.ticket-code {
+    display: block;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background: #f7f5ff;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}

@@ -37,6 +37,7 @@ function clientHallPriceToKopecks(string $value): int
     }
 
     $rubles = (int) $matches[1];
+
     $kopecks = (int) str_pad(
         $matches[2] ?? '',
         2,
@@ -70,6 +71,7 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if (!in_array($method, ['GET', 'POST'], true)) {
     http_response_code(405);
     header('Allow: GET, POST');
+
     exit('Метод запроса не поддерживается.');
 }
 
@@ -85,7 +87,8 @@ if ($screeningId === false || $screeningId === null) {
     http_response_code(400);
 
     echo '<!doctype html><html lang="ru"><head>';
-    echo '<meta charset="UTF-8"><title>Выберите сеанс</title>';
+    echo '<meta charset="UTF-8">';
+    echo '<title>Выберите сеанс</title>';
     echo '</head><body>';
     echo '<h1>Сначала выберите сеанс</h1>';
     echo '<p><a href="/index.php?page=schedule">';
@@ -100,7 +103,9 @@ if (
     !isset($_SESSION['client_hall_csrf'])
     || !is_string($_SESSION['client_hall_csrf'])
 ) {
-    $_SESSION['client_hall_csrf'] = bin2hex(random_bytes(32));
+    $_SESSION['client_hall_csrf'] = bin2hex(
+        random_bytes(32)
+    );
 }
 
 $csrfToken = $_SESSION['client_hall_csrf'];
@@ -148,12 +153,18 @@ try {
 
     if ($screening === false) {
         http_response_code(404);
-        throw new RuntimeException('Сеанс не найден.');
+
+        throw new RuntimeException(
+            'Сеанс не найден.'
+        );
     }
 
     if ((int) $screening['is_active'] !== 1) {
         http_response_code(409);
-        throw new RuntimeException('Сеанс сейчас недоступен.');
+
+        throw new RuntimeException(
+            'Сеанс сейчас недоступен.'
+        );
     }
 
     $startDate = DateTimeImmutable::createFromFormat(
@@ -174,17 +185,20 @@ try {
 
     $now = new DateTimeImmutable(
         'now',
-        new DateTimeZone('Europe/Moscow')
+        new
+        DateTimeZone('Europe/Moscow')
     );
 
     if ($startDate <= $now) {
         http_response_code(409);
+
         throw new RuntimeException(
             'Сеанс уже начался. Выберите другой сеанс.'
         );
     }
 
     $rowsCount = (int) $screening['rows_count'];
+
     $seatsPerRow = (int) $screening['seats_per_row_count'];
 
     if (
@@ -208,7 +222,11 @@ try {
     ];
 
     $statement = $pdo->prepare(
-        'SELECT id, row_num, seat_number, type
+        'SELECT
+            id,
+            row_num,
+            seat_number,
+            type
          FROM seats
          WHERE hall_id = :hall_id
          ORDER BY row_num, seat_number'
@@ -238,7 +256,9 @@ try {
 
     $occupiedIds = [];
 
-    foreach ($statement->fetchAll(PDO::FETCH_COLUMN) as $seatId) {
+    foreach (
+        $statement->fetchAll(PDO::FETCH_COLUMN) as $seatId
+    ) {
         $occupiedIds[(int) $seatId] = true;
     }
 
@@ -250,6 +270,7 @@ try {
         $row = (int) $seat['row_num'];
         $number = (int) $seat['seat_number'];
         $type = (string) $seat['type'];
+
         $position = $row . ':' . $number;
 
         if (
@@ -276,6 +297,7 @@ try {
         ];
 
         $seatsById[$id] = $normalizedSeat;
+
         $seatsByPosition[$position] = $normalizedSeat;
     }
 
@@ -287,6 +309,7 @@ try {
             || !hash_equals($csrfToken, $token)
         ) {
             http_response_code(403);
+
             throw new RuntimeException(
                 'Проверка формы не пройдена. '
                 . 'Откройте страницу заново.'
@@ -300,13 +323,16 @@ try {
             || count($submittedSeats) < 1
             || count($submittedSeats) > count($seats)
         ) {
-            $errors[] = 'Выберите хотя бы одно свободное кресло.';
+            $errors[] =
+                'Выберите хотя бы одно свободное кресло.';
         } else {
             $seen = [];
 
             foreach ($submittedSeats as $value) {
                 if (!is_string($value)) {
-                    $errors[] = 'Получен некорректный список мест.';
+                    $errors[] =
+                        'Получен некорректный список мест.';
+
                     break;
                 }
 
@@ -324,16 +350,20 @@ try {
                     $errors[] =
                         'Одно из мест не принадлежит этому залу '
                         . 'или указано повторно.';
+
                     break;
                 }
 
                 $seen[$seatId] = true;
+
                 $seat = $seatsById[$seatId];
+
                 if ($seat['occupied']) {
                     $errors[] =
                         'Ряд ' . $seat['row']
                         . ', место ' . $seat['number']
                         . ' уже занято. Выберите другое.';
+
                     continue;
                 }
 
@@ -343,16 +373,54 @@ try {
             if ($errors === []) {
                 foreach ($selectedIds as $seatId) {
                     $seat = $seatsById[$seatId];
+
                     $selectionSummary[] = $seat;
+
                     $totalKopecks += $seat['price'];
                 }
 
                 $previewReady = true;
+
+                $bookingRequest = bin2hex(
+                    random_bytes(32)
+                );
+
+                $draftSeats = [];
+
+                foreach ($selectionSummary as $seat) {
+                    $draftSeats[] = [
+                        'id' => $seat['id'],
+                        'row' => $seat['row'],
+                        'number' => $seat['number'],
+                        'type' => $seat['type'],
+                        'price' => $seat['price'],
+                    ];
+                }
+
+                usort(
+                    $draftSeats,
+                    static fn(array $a, array $b): int =>
+                        $a['id'] <=> $b['id']
+                );
+
+                $_SESSION['booking_drafts'][$bookingRequest] = [
+                    'screening_id' => (int) $screeningId,
+                    'hall_id' => (int) $screening['hall_id'],
+                    'movie_title' => (string) $screening['movie_title'],
+                    'hall_name' => (string) $screening['hall_name'],
+                    'start_at' => (string) $screening['start_at'],
+                    'end_at' => (string) $screening['end_at'],
+                    'seats' => $draftSeats,
+                    'created_at' => time(),
+                ];
             }
         }
     }
 
-    $selectedLookup = array_fill_keys($selectedIds, true);
+    $selectedLookup = array_fill_keys(
+        $selectedIds,
+        true
+    );
 
     require dirname(__DIR__, 2)
         . '/resources/views/client/hall.php';
@@ -381,7 +449,8 @@ try {
     }
 
     echo '<!doctype html><html lang="ru"><head>';
-    echo '<meta charset="UTF-8"><title>Выбор мест</title>';
+    echo '<meta charset="UTF-8">';
+    echo '<title>Выбор мест</title>';
     echo '</head><body>';
     echo '<h1>Схема недоступна</h1>';
     echo '<p>' . clientHallEscape($message) . '</p>';

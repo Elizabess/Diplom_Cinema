@@ -20,14 +20,20 @@
             <?= $isEdit ? 'Редактирование сеанса' : 'Сеансы' ?>
         </h1>
 
-        <a class="header-link" href="/?page=admin">
+        <a
+            class="header-link"
+            href="/index.php?page=admin"
+        >
             Панель администратора
         </a>
     </header>
 
     <main>
         <?php if ($notice !== ''): ?>
-            <p class="notice notice-success" role="status">
+            <p
+                class="notice notice-success"
+                role="status"
+            >
                 <?= screeningEscape($notice) ?>
             </p>
         <?php endif; ?>
@@ -38,7 +44,10 @@
             </h2>
 
             <?php if ($errors !== []): ?>
-                <div class="notice notice-error" role="alert">
+                <div
+                    class="notice notice-error"
+                    role="alert"
+                >
                     <ul>
                         <?php foreach ($errors as $error): ?>
                             <li>
@@ -49,18 +58,47 @@
                 </div>
             <?php endif; ?>
 
-            <?php if ($movies === [] || $halls === []): ?>
+            <?php if ($isEdit && $hasTickets): ?>
                 <p class="notice notice-error">
-                    Сначала добавьте хотя бы один фильм
+                    У сеанса есть билеты.
+                    Редактирование заблокировано.
+                </p>
+
+                <p>
+                    Нельзя изменять фильм, зал, время,
+                    цены и активность сеанса с билетами.
+                </p>
+
+                <p>
+                    <a href="/index.php?page=admin_screenings">
+                        Вернуться к списку сеансов
+                    </a>
+                </p>
+
+            <?php elseif ($movies === [] || $halls === []): ?>
+                <p class="notice notice-error">
+                    Для создания или редактирования сеанса
+                    необходимы хотя бы один фильм
                     и хотя бы один зал.
                 </p>
+
+                <div class="actions">
+                    <a href="/index.php?page=admin_movies">
+                        Управление фильмами
+                    </a>
+
+                    <a href="/index.php?page=admin_halls">
+                        Управление залами
+                    </a>
+                </div>
+
             <?php else: ?>
                 <form
                     method="post"
                     action="<?= $isEdit
-                        ? '/?page=admin_screening_edit&amp;id='
+                        ? '/index.php?page=admin_screening_edit&amp;id='
                             . (int) $screeningId
-                        : '/?page=admin_screenings' ?>"
+                        : '/index.php?page=admin_screenings' ?>"
                 >
                     <input
                         type="hidden"
@@ -77,7 +115,6 @@
                             id="screening-movie"
                             name="movie_id"
                             required
-                            <?= $hasTickets ? 'disabled' : '' ?>
                         >
                             <option value="">
                                 Выберите фильм
@@ -86,15 +123,17 @@
                             <?php foreach ($movies as $movie): ?>
                                 <option
                                     value="<?= (int) $movie['id'] ?>"
-                                    <?= $form['movie_id'] === (string) $movie['id']
+                                    <?= (string) $form['movie_id']
+                                        === (string) $movie['id']
                                         ? 'selected'
                                         : '' ?>
-                                >
+                                        >
                                     <?= screeningEscape(
                                         (string) $movie['title']
                                     ) ?>
                                     —
-                                    <?= (int) $movie['duration_minutes'] ?> мин
+                                    <?= (int) $movie['duration_minutes'] ?>
+                                    мин
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -109,7 +148,6 @@
                             id="screening-hall"
                             name="hall_id"
                             required
-                            <?= $hasTickets ? 'disabled' : '' ?>
                         >
                             <option value="">
                                 Выберите зал
@@ -118,7 +156,8 @@
                             <?php foreach ($halls as $hall): ?>
                                 <option
                                     value="<?= (int) $hall['id'] ?>"
-                                    <?= $form['hall_id'] === (string) $hall['id']
+                                    <?= (string) $form['hall_id']
+                                        === (string) $hall['id']
                                         ? 'selected'
                                         : '' ?>
                                 >
@@ -126,9 +165,10 @@
                                         (string) $hall['name']
                                     ) ?>
                                     —
-                                    <?= (int) $hall['rows_count'] ?> рядов,
+                                    рядов:
+                                    <?= (int) $hall['rows_count'] ?>,
+                                    позиций в ряду:
                                     <?= (int) $hall['seats_per_row_count'] ?>
-                                    мест в ряду
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -136,21 +176,28 @@
 
                     <div class="field">
                         <label for="screening-start">
-                            Дата и время начала
+                            Дата и время начала, Москва
                         </label>
 
                         <input
                             id="screening-start"
                             type="datetime-local"
                             name="start_at"
+                            step="60"
                             required
-                            value="<?= screeningEscape($form['start_at']) ?>"
-                            <?= $hasTickets ? 'readonly' : '' ?>
+                            aria-describedby="screening-start-hint"
+                            value="<?= screeningEscape(
+                                (string) $form['start_at']
+                            ) ?>"
                         >
 
-                        <p class="hint">
-                            Время окончания рассчитывается автоматически
-                            по продолжительности фильма.
+                        <p
+                            id="screening-start-hint"
+                            class="hint"
+                        >
+                            Укажите будущее время по Москве.
+                            Время окончания рассчитывается
+                            автоматически по продолжительности фильма.
                         </p>
                     </div>
 
@@ -167,9 +214,19 @@
                             max="10000"
                             step="1"
                             required
-                            value="<?= screeningEscape($form['price_standard']) ?>"
+                            aria-describedby="screening-standard-hint"
+                            value="<?= screeningEscape(
+                                (string) $form['price_standard']
+                            ) ?>"
                         >
-                    </div>
+
+                        <p
+                            id="screening-standard-hint"
+                            class="hint"
+                        >
+                            Целое число от 1 до 10000 рублей.
+                        </p>
+                        </div>
 
                     <div class="field">
                         <label for="screening-price-vip">
@@ -184,8 +241,18 @@
                             max="10000"
                             step="1"
                             required
-                            value="<?= screeningEscape($form['price_vip']) ?>"
+                            aria-describedby="screening-vip-hint"
+                            value="<?= screeningEscape(
+                                (string) $form['price_vip']
+                            ) ?>"
                         >
+
+                        <p
+                            id="screening-vip-hint"
+                            class="hint"
+                        >
+                            Целое число от 1 до 10000 рублей.
+                        </p>
                     </div>
 
                     <div class="field">
@@ -196,30 +263,42 @@
                         <select
                             id="screening-active"
                             name="is_active"
+                            required
+                            aria-describedby="screening-active-hint"
                         >
                             <option
                                 value="1"
-                                <?= $form['is_active'] === '1' ? 'selected' : '' ?>
+                                <?= (string) $form['is_active'] === '1'
+                                    ? 'selected'
+                                    : '' ?>
                             >
                                 Активен
                             </option>
 
                             <option
                                 value="0"
-                                <?= $form['is_active'] === '0' ? 'selected' : '' ?>
+                                <?= (string) $form['is_active'] === '0'
+                                    ? 'selected'
+                                    : '' ?>
                             >
                                 Неактивен
                             </option>
                         </select>
 
-                        <p class="hint">
-                            Изменение статуса не удаляет
-                            и не отменяет существующие билеты.
+                        <p
+                            id="screening-active-hint"
+                            class="hint"
+                        >
+                            Активный будущий сеанс отображается
+                            в клиентском расписании.
+                            Неактивный сеанс скрыт,
+                            но остаётся в базе данных.
+                            После появления билетов
+                            редактирование сеанса блокируется.
                         </p>
                     </div>
 
-                    <div
-                    class="actions">
+                    <div class="actions">
                         <button type="submit">
                             <?= $isEdit
                                 ? 'Сохранить изменения'
@@ -227,7 +306,7 @@
                         </button>
 
                         <?php if ($isEdit): ?>
-                            <a href="/?page=admin_screenings">
+                            <a href="/index.php?page=admin_screenings">
                                 Отмена
                             </a>
                         <?php endif; ?>
@@ -240,8 +319,17 @@
             <section class="card">
                 <h2>Список сеансов</h2>
 
+                <p class="hint">
+                    Даты и время указаны по Москве.
+                    Статус «Активен» сам по себе не означает,
+                    что сеанс ещё не начался.
+                </p>
+
                 <?php if ($listError !== ''): ?>
-                    <p class="notice notice-error" role="alert">
+                    <p
+                        class="notice notice-error"
+                        role="alert"
+                    >
                         <?= screeningEscape($listError) ?>
                     </p>
 
@@ -249,7 +337,8 @@
                     <p>Сеансов пока нет.</p>
 
                 <?php else: ?>
-                    <div class="table-wrapper">
+                    <div
+                    class="table-wrapper">
                         <table>
                             <thead>
                                 <tr>
@@ -258,8 +347,8 @@
                                     <th scope="col">Зал</th>
                                     <th scope="col">Начало</th>
                                     <th scope="col">Окончание</th>
-                                    <th scope="col">Обычный</th>
-                                    <th scope="col">VIP</th>
+                                    <th scope="col">Обычное место</th>
+                                    <th scope="col">VIP-место</th>
                                     <th scope="col">Статус</th>
                                     <th scope="col">Действия</th>
                                 </tr>
@@ -301,11 +390,27 @@
                                         </td>
 
                                         <td>
-                                            <?= (int) $item['price_standard'] ?> ₽
+                                            <?= screeningEscape(
+                                                number_format(
+                                                    (float) $item['price_standard'],
+                                                    2,
+                                                    ',',
+                                                    ' '
+                                                )
+                                            ) ?>
+                                            ₽
                                         </td>
 
                                         <td>
-                                            <?= (int) $item['price_vip'] ?> ₽
+                                            <?= screeningEscape(
+                                                number_format(
+                                                    (float) $item['price_vip'],
+                                                    2,
+                                                    ',',
+                                                    ' '
+                                                )
+                                            ) ?>
+                                            ₽
                                         </td>
 
                                         <td>
@@ -313,7 +418,8 @@
                                                 <span class="status-active">
                                                     Активен
                                                 </span>
-                                            <?php else: ?>
+                                            <?php else:
+                                            ?>
                                                 <span class="status-inactive">
                                                     Неактивен
                                                 </span>
@@ -321,8 +427,8 @@
                                         </td>
 
                                         <td>
-                                            <a href="/?page=admin_screening_edit&amp;id=<?= (int) $item['id'] ?>">
-                                                Редактировать
+                                            <a href="/index.php?page=admin_screening_edit&amp;id=<?= (int) $item['id'] ?>">
+                                                Открыть
                                             </a>
                                         </td>
                                     </tr>
@@ -335,7 +441,7 @@
         <?php endif; ?>
 
         <p>
-            <a href="/?page=admin">
+            <a href="/index.php?page=admin">
                 Назад в панель администратора
             </a>
         </p>
