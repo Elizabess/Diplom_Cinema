@@ -7,3 +7,13 @@
 .idea/
 .vscode/
 *.logconfig/database.example.php
+/vendor/
+.env
+.env.local
+__pycache__/
+*.pyc
+*.log
+*~
+*.swp
+*.swo
+/backups/
