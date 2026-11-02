@@ -160,7 +160,7 @@ switch ($page) {
         break;
 
     case 'ticket':
-        renderClientView('ticket.html');
+        require __DIR__ . '/../src/Client/ticket.php';
         break;
 
     case 'login':

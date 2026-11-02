@@ -108,6 +108,16 @@
                 <code class="ticket-code"><?= bookingResultEscape(
                     (string) $ticket['booking_code']
                 ) ?></code>
+
+                <p>
+                    <a href="/index.php?page=ticket&amp;code=<?= bookingResultEscape(
+                        rawurlencode(
+                            (string) $ticket['booking_code']
+                        )
+                    ) ?>">
+                        Открыть отдельный билет
+                    </a>
+                </p>
             </section>
         <?php endforeach; ?>
 
