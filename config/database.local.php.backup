@@ -1,0 +1,11 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'host' => 'localhost',
+    'port' => '3306',
+    'dbname' => 'cinema_booking',
+    'username' => 'cinema_user',
+    'password' => 'CinemaPassword_2026!',
+];

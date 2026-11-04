@@ -65,3 +65,80 @@ cinema-booking/
 /?page=admin           Панель администратора
 /?page=logout          Выход из сис
 AI Tools Directory - dealsbe.com
+
+## Локальная установка и запуск
+
+### Требования
+
+- PHP 8.x с расширениями PDO и pdo_mysql
+- MySQL 8.0
+- Composer
+
+### Установка зависимостей
+
+```bash
+composer install
+```
+
+### Настройка базы данных
+
+Скопируйте пример конфигурации:
+
+```bash
+cp config/database.example.php config/database.local.php
+```
+
+Укажите в `config/database.local.php` параметры подключения: хост, порт, имя базы, пользователя и пароль.
+
+### Создание базы и пользователя
+
+```bash
+sudo mysql
+```
+
+```sql
+CREATE DATABASE cinema_booking
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+CREATE USER 'cinema_user'@'localhost' IDENTIFIED BY 'надёжный_пароль';
+
+GRANT ALL PRIVILEGES ON cinema_booking.*
+TO 'cinema_user'@'localhost';
+
+FLUSH PRIVILEGES;
+```
+
+### Установка схемы
+
+```bash
+mysql -u cinema_user -p cinema_booking < database/schema.sql
+```
+
+При необходимости примените миграцию полей билетов:
+
+```bash
+mysql -u cinema_user -p cinema_booking < database/migrations/booking_ticket_fields.sql
+```
+
+### Создание администратора
+
+Сгенерируйте хеш пароля:
+
+```bash
+php -r 'echo password_hash("ваш_пароль", PASSWORD_DEFAULT), PHP_EOL;'
+```
+
+Затем вставьте администратора в таблицу `users`, используя полученный хеш.
+
+### Запуск
+
+```bash
+php -S 127.0.0.1:8080 -t public
+```
+
+Откройте <http://127.0.0.1:8080>.
+
+Административная панель:
+
+<http://127.0.0.1:8080/?page=admin_login>
