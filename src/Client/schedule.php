@@ -71,14 +71,15 @@ try {
             movies.duration_minutes,
             movies.poster_url,
             halls.name AS hall_name
-         FROM screenings
-         INNER JOIN movies
+        FROM screenings
+        INNER JOIN movies
             ON movies.id = screenings.movie_id
-         INNER JOIN halls
+        INNER JOIN halls
             ON halls.id = screenings.hall_id
-         WHERE screenings.is_active = 1
-           AND screenings.start_at > NOW()
-         ORDER BY screenings.start_at, screenings.id'
+        WHERE screenings.is_active = 1
+            AND halls.is_active = 1
+            AND screenings.start_at > NOW()
+        ORDER BY screenings.start_at, screenings.id'
     );
 
     $statement->execute();

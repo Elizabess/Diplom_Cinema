@@ -180,18 +180,19 @@ if ($error === '') {
                 movies.duration_minutes,
                 movies.poster_url,
                 halls.id AS hall_id,
-                halls.name AS hall_name
-             FROM screenings
-             INNER
-             JOIN movies
+                halls.name AS hall_name,
+                halls.is_active AS hall_is_active
+            FROM screenings
+            INNER JOIN movies
                 ON movies.id = screenings.movie_id
-             INNER JOIN halls
+            INNER JOIN halls
                 ON halls.id = screenings.hall_id
-             WHERE screenings.is_active = 1
-               AND screenings.start_at >= :day_start
-               AND screenings.start_at < :day_end
-               AND screenings.start_at > :current_time
-             ORDER BY
+            WHERE screenings.is_active = 1
+                AND halls.is_active = 1
+                AND screenings.start_at >= :day_start
+                AND screenings.start_at < :day_end
+                AND screenings.start_at > :current_time
+            ORDER BY
                 movies.title,
                 movies.id,
                 halls.name,
@@ -272,3 +273,8 @@ if ($error === '') {
 
 require dirname(__DIR__, 2)
     . '/resources/views/client/home.php';
+
+
+
+
+

@@ -2,7 +2,7 @@
 
 if (!function_exists('requireAdmin')) {
     http_response_code(403);
-    exit('Откройте страницу через приложение.');
+    exit('РћС‚РєСЂРѕР№С‚Рµ СЃС‚СЂР°РЅРёС†Сѓ С‡РµСЂРµР· РїСЂРёР»РѕР¶РµРЅРёРµ.');
 }
 
 requireAdmin();
@@ -156,14 +156,15 @@ if (!in_array($method, ['GET', 'POST'], true)) {
     http_response_code(405);
     header('Allow: GET, POST');
 
-    exit('Метод запроса не поддерживается.');
+    exit('РњРµС‚РѕРґ Р·Р°РїСЂРѕСЃР° РЅРµ РїРѕРґРґРµСЂР¶РёРІР°РµС‚СЃСЏ.');
 }
 
 $isEdit = (($page ?? '') === 'admin_screening_edit');
+$isDelete = (($page ?? '') === 'admin_screening_delete');
 
 $screeningId = null;
 
-if ($isEdit) {
+if ($isEdit || $isDelete) {
     $screeningId = filter_var(
         $_GET['id'] ?? null,
         FILTER_VALIDATE_INT,
@@ -173,7 +174,7 @@ if ($isEdit) {
     if ($screeningId === false || $screeningId === null) {
         http_response_code(400);
 
-        exit('Некорректный номер сеанса.');
+        exit('РќРµРєРѕСЂСЂРµРєС‚РЅС‹Р№ РЅРѕРјРµСЂ СЃРµР°РЅСЃР°.');
     }
 }
 
@@ -190,12 +191,12 @@ $csrfToken = $_SESSION['screenings_csrf_token'];
 
 $errors = [];
 $listError = '';
-$screenings
-= [];
+$screenings = [];
 $movies = [];
 $halls = [];
 $hasTickets = false;
 $notice = '';
+$errorNotice = '';
 
 $form = [
     'movie_id' => '',
@@ -218,6 +219,41 @@ try {
 
     $movies = screeningLoadMovies($pdo);
     $halls = screeningLoadHalls($pdo);
+
+    if ($isDelete) {
+        $statement = $pdo->prepare(
+            'SELECT id
+            FROM tickets
+            WHERE screening_id = :screening_id
+            LIMIT 1'
+        );
+
+        $statement->execute([
+            'screening_id' => $screeningId,
+        ]);
+
+        if ($statement->fetchColumn() !== false) {
+            $_SESSION['screenings_error'] =
+                'РќРµР»СЊР·СЏ СѓРґР°Р»РёС‚СЊ СЃРµР°РЅСЃ: РЅР° РЅРµРіРѕ СѓР¶Рµ РїСЂРѕРґР°РЅС‹ Р±РёР»РµС‚С‹.';
+
+            header('Location: /?page=admin_screenings', true, 303);
+            exit;
+        }
+
+        $statement = $pdo->prepare(
+            'DELETE FROM screenings
+            WHERE id = :id'
+        );
+
+        $statement->execute([
+            'id' => $screeningId,
+        ]);
+
+        $_SESSION['screenings_notice'] = 'РЎРµР°РЅСЃ СѓРґР°Р»С‘РЅ.';
+
+        header('Location: /?page=admin_screenings', true, 303);
+        exit;
+    }
 
     if ($isEdit) {
         $statement = $pdo->prepare(
@@ -243,7 +279,7 @@ try {
         if ($screening === false) {
             http_response_code(404);
 
-            exit('Сеанс не найден.');
+            exit('РЎРµР°РЅСЃ РЅРµ РЅР°Р№РґРµРЅ.');
         }
 
         $storedStartAt = (string) $screening['start_at'];
@@ -289,15 +325,15 @@ try {
             http_response_code(403);
 
             exit(
-                'Проверка формы не пройдена. '
-                . 'Заново откройте страницу.'
+                'РџСЂРѕРІРµСЂРєР° С„РѕСЂРјС‹ РЅРµ РїСЂРѕР№РґРµРЅР°. '
+                . 'Р—Р°РЅРѕРІРѕ РѕС‚РєСЂРѕР№С‚Рµ СЃС‚СЂР°РЅРёС†Сѓ.'
             );
         }
 
         if ($isEdit && $hasTickets) {
             $errors[] =
-                'У сеанса есть билеты. '
-                . 'Редактирование заблокировано.';
+                'РЈ СЃРµР°РЅСЃР° РµСЃС‚СЊ Р±РёР»РµС‚С‹. '
+                . 'Р РµРґР°РєС‚РёСЂРѕРІР°РЅРёРµ Р·Р°Р±Р»РѕРєРёСЂРѕРІР°РЅРѕ.';
         } else {
             foreach (array_keys($form) as $field) {
                 $value = $_POST[$field] ?? '';
@@ -305,7 +341,7 @@ try {
                 if (!is_string($value)) {
                     http_response_code(400);
 
-                    exit('Некорректные данные формы.');
+                    exit('РќРµРєРѕСЂСЂРµРєС‚РЅС‹Рµ РґР°РЅРЅС‹Рµ С„РѕСЂРјС‹.');
                 }
 
                 $form[$field] = trim($value);
@@ -324,11 +360,11 @@ try {
             );
 
             if ($movieId === false) {
-                $errors[] = 'Выберите фильм.';
+                $errors[] = 'Р’С‹Р±РµСЂРёС‚Рµ С„РёР»СЊРј.';
             }
 
             if ($hallId === false) {
-                $errors[] = 'Выберите зал.';
+                $errors[] = 'Р’С‹Р±РµСЂРёС‚Рµ Р·Р°Р».';
             }
 
             $startDate = null;
@@ -356,7 +392,7 @@ try {
 
             if ($startDate === null) {
                 $errors[] =
-                    'Укажите корректные дату и время начала.';
+                    'РЈРєР°Р¶РёС‚Рµ РєРѕСЂСЂРµРєС‚РЅС‹Рµ РґР°С‚Сѓ Рё РІСЂРµРјСЏ РЅР°С‡Р°Р»Р°.';
             } elseif (
                 $startDate <= new DateTimeImmutable(
                     'now',
@@ -364,7 +400,7 @@ try {
                 )
             ) {
                 $errors[] =
-                    'Время начала должно быть в будущем.';
+                    'Р’СЂРµРјСЏ РЅР°С‡Р°Р»Р° РґРѕР»Р¶РЅРѕ Р±С‹С‚СЊ РІ Р±СѓРґСѓС‰РµРј.';
             }
 
             $priceStandard = filter_var(
@@ -391,14 +427,14 @@ try {
 
             if ($priceStandard === false) {
                 $errors[] =
-                    'Цена обычного места должна быть '
-                    . 'целым числом от 1 до 10000.';
+                    'Р¦РµРЅР° РѕР±С‹С‡РЅРѕРіРѕ РјРµСЃС‚Р° РґРѕР»Р¶РЅР° Р±С‹С‚СЊ '
+                    . 'С†РµР»С‹Рј С‡РёСЃР»РѕРј РѕС‚ 1 РґРѕ 10000.';
             }
 
             if ($priceVip === false) {
                 $errors[] =
-                    'Цена VIP-места должна быть '
-                    . 'целым числом от 1 до 10000.';
+                    'Р¦РµРЅР° VIP-РјРµСЃС‚Р° РґРѕР»Р¶РЅР° Р±С‹С‚СЊ '
+                    . 'С†РµР»С‹Рј С‡РёСЃР»РѕРј РѕС‚ 1 РґРѕ 10000.';
             }
 
             if (
@@ -409,7 +445,7 @@ try {
                 )
             ) {
                 $errors[] =
-                    'Выберите корректный статус сеанса.';
+                    'Р’С‹Р±РµСЂРёС‚Рµ РєРѕСЂСЂРµРєС‚РЅС‹Р№ СЃС‚Р°С‚СѓСЃ СЃРµР°РЅСЃР°.';
             }
 
             if ($errors === []) {
@@ -423,7 +459,7 @@ try {
                                'movies',
                                'screenings',
                                'tickets'
-                           )"
+)"
                     )->fetchAll(PDO::FETCH_KEY_PAIR);
 
                     foreach (
@@ -436,9 +472,9 @@ try {
                             ) !== 'innodb'
                         ) {
                             throw new RuntimeException(
-                                'Для безопасного сохранения '
-                                . 'таблицы halls, movies, screenings '
-                                . 'и tickets должны использовать InnoDB.'
+                                'Р”Р»СЏ Р±РµР·РѕРїР°СЃРЅРѕРіРѕ СЃРѕС…СЂР°РЅРµРЅРёСЏ '
+                                . 'С‚Р°Р±Р»РёС†С‹ halls, movies, screenings '
+                                . 'Рё tickets РґРѕР»Р¶РЅС‹ РёСЃРїРѕР»СЊР·РѕРІР°С‚СЊ InnoDB.'
                             );
                         }
                     }
@@ -458,7 +494,7 @@ try {
 
                     if ($hallStatement->fetchColumn() === false) {
                         throw new RuntimeException(
-                            'Выбранный зал не найден.'
+                            'Р’С‹Р±СЂР°РЅРЅС‹Р№ Р·Р°Р» РЅРµ РЅР°Р№РґРµРЅ.'
                         );
                     }
 
@@ -473,14 +509,13 @@ try {
                         'id' => $movieId,
                     ]);
 
-                    $movie =
-                    $movieStatement->fetch(
+                    $movie = $movieStatement->fetch(
                         PDO::FETCH_ASSOC
                     );
 
                     if ($movie === false) {
                         throw new RuntimeException(
-                            'Выбранный фильм не найден.'
+                            'Р’С‹Р±СЂР°РЅРЅС‹Р№ С„РёР»СЊРј РЅРµ РЅР°Р№РґРµРЅ.'
                         );
                     }
 
@@ -498,7 +533,7 @@ try {
 
                         if ($lock->fetchColumn() === false) {
                             throw new RuntimeException(
-                                'Сеанс больше не существует.'
+                                'РЎРµР°РЅСЃ Р±РѕР»СЊС€Рµ РЅРµ СЃСѓС‰РµСЃС‚РІСѓРµС‚.'
                             );
                         }
 
@@ -510,8 +545,8 @@ try {
 
                         if ($hasTickets) {
                             throw new RuntimeException(
-                                'У сеанса есть билеты. '
-                                . 'Редактирование заблокировано.'
+                                'РЈ СЃРµР°РЅСЃР° РµСЃС‚СЊ Р±РёР»РµС‚С‹. '
+                                . 'Р РµРґР°РєС‚РёСЂРѕРІР°РЅРёРµ Р·Р°Р±Р»РѕРєРёСЂРѕРІР°РЅРѕ.'
                             );
                         }
                     }
@@ -520,8 +555,8 @@ try {
 
                     if ($duration < 1 || $duration > 600) {
                         throw new RuntimeException(
-                            'У фильма некорректная продолжительность. '
-                            . 'Сначала исправьте её в разделе фильмов.'
+                            'РЈ С„РёР»СЊРјР° РЅРµРєРѕСЂСЂРµРєС‚РЅР°СЏ РїСЂРѕРґРѕР»Р¶РёС‚РµР»СЊРЅРѕСЃС‚СЊ. '
+                            . 'РЎРЅР°С‡Р°Р»Р° РёСЃРїСЂР°РІСЊС‚Рµ РµС‘ РІ СЂР°Р·РґРµР»Рµ С„РёР»СЊРјРѕРІ.'
                         );
                     }
 
@@ -532,7 +567,7 @@ try {
 
                     if ($startDate <= $now) {
                         throw new RuntimeException(
-                            'Время начала должно быть в будущем.'
+                            'Р’СЂРµРјСЏ РЅР°С‡Р°Р»Р° РґРѕР»Р¶РЅРѕ Р±С‹С‚СЊ РІ Р±СѓРґСѓС‰РµРј.'
                         );
                     }
 
@@ -559,8 +594,8 @@ try {
                         )
                     ) {
                         throw new RuntimeException(
-                            'В этом зале уже есть активный сеанс, '
-                            . 'пересекающийся по времени с указанным.'
+                            'Р’ СЌС‚РѕРј Р·Р°Р»Рµ СѓР¶Рµ РµСЃС‚СЊ Р°РєС‚РёРІРЅС‹Р№ СЃРµР°РЅСЃ, '
+                            . 'РїРµСЂРµСЃРµРєР°СЋС‰РёР№СЃСЏ РїРѕ РІСЂРµРјРµРЅРё СЃ СѓРєР°Р·Р°РЅРЅС‹Рј.'
                         );
                     }
 
@@ -575,44 +610,6 @@ try {
                     ];
 
                     if ($isEdit) {
-                        $pdo->beginTransaction();
-
-                        $lock = $pdo->prepare(
-                            'SELECT id
-                            FROM screenings
-                            WHERE id = :id
-                            FOR UPDATE'
-                        );
-
-                        $lock->execute([
-                            'id' => $screeningId,
-                        ]);
-
-                        if ($lock->fetchColumn() === false) {
-                            throw new RuntimeException(
-                                'Сеанс больше не существует.'
-                            );
-                        }
-
-                        $ticketCheck = $pdo->prepare(
-                            'SELECT id
-                            FROM tickets
-                            WHERE screening_id = :screening_id
-                            LIMIT 1
-                            FOR UPDATE'
-                        );
-
-                        $ticketCheck->execute([
-                            'screening_id' => $screeningId,
-                        ]);
-
-                        if ($ticketCheck->fetchColumn() !== false) {
-                            throw new RuntimeException(
-                                'У сеанса есть билеты. '
-                                . 'Редактирование заблокировано.'
-                            );
-                        }
-
                         $statement = $pdo->prepare(
                             'UPDATE screenings
                             SET
@@ -638,10 +635,8 @@ try {
                             'id' => $screeningId,
                         ]);
 
-                        $pdo->commit();
-
-                        $_SESSION['screenings_notice'] =
-                            'Изменения сеанса сохранены.';
+                        $successMessage =
+                            'РР·РјРµРЅРµРЅРёСЏ СЃРµР°РЅСЃР° СЃРѕС…СЂР°РЅРµРЅС‹.';
                     } else {
                         $statement = $pdo->prepare(
                             'INSERT INTO screenings (
@@ -666,7 +661,7 @@ try {
 
                         $statement->execute($parameters);
 
-                        $successMessage = 'Сеанс добавлен.';
+                        $successMessage = 'РЎРµР°РЅСЃ РґРѕР±Р°РІР»РµРЅ.';
                     }
 
                     $pdo->commit();
@@ -681,14 +676,16 @@ try {
                     );
 
                     exit;
-
                 } catch (Throwable $exception) {
-                    if ($pdo->inTransaction()) {
+                    if (
+                        $pdo instanceof PDO
+                        && $pdo->inTransaction()
+                    ) {
                         $pdo->rollBack();
                     }
 
                     error_log(
-                        'Ошибка сохранения сеанса: '
+                        'РћС€РёР±РєР° СЃРѕС…СЂР°РЅРµРЅРёСЏ СЃРµР°РЅСЃР°: '
                         . $exception->getMessage()
                     );
 
@@ -699,8 +696,8 @@ try {
                         $errors[] = $exception->getMessage();
                     } else {
                         $errors[] =
-                            'Не удалось сохранить сеанс. '
-                            . 'Подробности — в терминале PHP-сервера.';
+                            'РќРµ СѓРґР°Р»РѕСЃСЊ СЃРѕС…СЂР°РЅРёС‚СЊ СЃРµР°РЅСЃ. '
+                            . 'РџРѕРґСЂРѕР±РЅРѕСЃС‚Рё вЂ” РІ С‚РµСЂРјРёРЅР°Р»Рµ PHP-СЃРµСЂРІРµСЂР°.';
                     }
                 }
             }
@@ -710,30 +707,33 @@ try {
     if (!$isEdit) {
         try {
             $screenings = screeningLoadScreenings($pdo);
-
         } catch (Throwable $exception) {
             error_log(
-                'Ошибка списка сеансов: '
+                'РћС€РёР±РєР° СЃРїРёСЃРєР° СЃРµР°РЅСЃРѕРІ: '
                 . $exception->getMessage()
             );
 
             $listError =
-                'Не удалось получить список сеансов.';
+                'РќРµ СѓРґР°Р»РѕСЃСЊ РїРѕР»СѓС‡РёС‚СЊ СЃРїРёСЃРѕРє СЃРµР°РЅСЃРѕРІ.';
         }
     }
 
-    if (
-        !$isEdit
-        && isset($_SESSION['screenings_notice'])
-    ) {
+    if (!$isEdit && isset($_SESSION['screenings_notice'])) {
         $notice = (string) $_SESSION['screenings_notice'];
 
         unset($_SESSION['screenings_notice']);
     }
 
+    if (!$isEdit && isset($_SESSION['screenings_error'])) {
+        $errorNotice = (string) $_SESSION['screenings_error'];
+
+        unset($_SESSION['screenings_error']);
+    }
+
+    $errorNotice = $errorNotice ?? '';
+
     require dirname(__DIR__, 2)
         . '/resources/views/admin/screenings.php';
-
 } catch (Throwable $exception) {
     if (
         $pdo instanceof PDO
@@ -743,7 +743,7 @@ try {
     }
 
     error_log(
-        'Ошибка раздела сеансов: '
+        'РћС€РёР±РєР° СЂР°Р·РґРµР»Р° СЃРµР°РЅСЃРѕРІ: '
         . $exception->getMessage()
     );
 
@@ -751,12 +751,12 @@ try {
 
     echo '<!doctype html><html lang="ru"><head>';
     echo '<meta charset="UTF-8">';
-    echo '<title>Ошибка раздела сеансов</title>';
+    echo '<title>РћС€РёР±РєР° СЂР°Р·РґРµР»Р° СЃРµР°РЅСЃРѕРІ</title>';
     echo '</head><body>';
-    echo '<h1>Не удалось открыть раздел сеансов</h1>';
-    echo '<p>Подробности — в терминале PHP-сервера.</p>';
+    echo '<h1>РќРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РєСЂС‹С‚СЊ СЂР°Р·РґРµР» СЃРµР°РЅСЃРѕРІ</h1>';
+    echo '<p>РџРѕРґСЂРѕР±РЅРѕСЃС‚Рё вЂ” РІ С‚РµСЂРјРёРЅР°Р»Рµ PHP-СЃРµСЂРІРµСЂР°.</p>';
     echo '<p><a href="/index.php?page=admin">';
-    echo 'Назад в админку';
+    echo 'РќР°Р·Р°Рґ РІ Р°РґРјРёРЅРєСѓ';
     echo '</a></p>';
     echo '</body></html>';
 }

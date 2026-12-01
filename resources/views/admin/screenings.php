@@ -38,6 +38,16 @@
             </p>
         <?php endif; ?>
 
+        <?php if (!empty($errorNotice)): ?>
+            <p
+                class="notice notice-error"
+                role="alert"
+            >
+
+                <?= screeningEscape($errorNotice) ?>
+            </p>
+        <?php endif; ?>
+
         <section class="card">
             <h2>
                 <?= $isEdit ? 'Данные сеанса' : 'Добавить сеанс' ?>
@@ -430,8 +440,49 @@
                                             <a href="/index.php?page=admin_screening_edit&amp;id=<?= (int) $item['id'] ?>">
                                                 Открыть
                                             </a>
+
+                                            |
+                                            <button
+                                                type="button"
+                                                class="button-danger"
+                                                data-popup-open="remove-screening-<?= (int) $item['id'] ?>"
+                                            >
+                                                Удалить
+                                            </button>
                                         </td>
                                     </tr>
+                                    <div
+                                        class="popup"
+                                        id="remove-screening-<?= (int) $item['id'] ?>"
+                                    >
+                                        <div class="popup__content">
+                                            <h2>Удалить сеанс?</h2>
+
+                                            <p>
+                                                Сеанс фильма
+                                                «<?= screeningEscape(
+                                                    (string) $item['movie_title']
+                                                ) ?>»
+                                                будет удалён безвозвратно.
+                                            </p>
+
+                                            <div class="popup__actions">
+                                                <a
+                                                    class="button-danger"
+                                                    href="/?page=admin_screening_delete&amp;id=<?= (int) $item['id'] ?>"
+                                                >
+                                                    Удалить
+                                                </a>
+
+                                                <button
+                                                    type="button"
+                                                    data-popup-close
+                                                >
+                                                    Отмена
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
                                 <?php endforeach; ?>
                             </tbody>
                         </table>
@@ -446,5 +497,36 @@
             </a>
         </p>
     </main>
+
+    <script>
+        document.addEventListener('click', function (event) {
+            const trigger = event.target.closest('[data-popup-open]');
+
+            if (!trigger) {
+                return;
+            }
+
+            const popupId = trigger.getAttribute('data-popup-open');
+            const popup = document.getElementById(popupId);
+
+            if (popup) {
+                popup.classList.add('is-open');
+            }
+        });
+
+        document.addEventListener('click', function (event) {
+            const closer = event.target.closest('[data-popup-close]');
+
+            if (!closer) {
+                return;
+            }
+
+            const popup = closer.closest('.popup');
+
+            if (popup) {
+                popup.classList.remove('is-open');
+            }
+        });
+    </script>
 </body>
 </html>

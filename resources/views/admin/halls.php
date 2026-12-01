@@ -260,6 +260,17 @@
 
                         <tbody>
                             <?php foreach ($halls as $hall): ?>
+                                <?php if ((int) $hall['is_active'] === 1): ?>
+                                    <span>Продажи открыты</span>
+                                    <a href="/?page=admin_hall_close_sales&id=<?= (int) $hall['id'] ?>">
+                                        Закрыть Продажи
+                                    </a>
+                                <?php else: ?>
+                                    <span>Продажи закрыты</span>
+                                    <a href="/?page=admin_hall_open_sales&id=<?= (int) $hall['id'] ?>">
+                                        Открыть Продажи
+                                    </a>
+                                <?php endif; ?>    
                                 <tr>
                                     <td>
                                         <?= (int) $hall['id'] ?>
@@ -282,29 +293,79 @@
                                     </td>
 
                                     <td>
-                                        <?php if (!empty($hall['is_active'])): ?>
+                                        <?php if ((int) $hall['is_active'] === 1): ?>
                                             <span class="status-open">
-                                                Активен
+                                                Продажи открыты
                                             </span>
                                         <?php else: ?>
                                             <span class="status-closed">
-                                                Неактивен
+                                                Продажи закрыты
                                             </span>
                                         <?php endif; ?>
                                     </td>
 
                                     <td>
+                                        <?php if ((int) $hall['is_active'] === 1) : ?>
+                                            <a href="/?page=admin_hall_close_sales&amp;id=<?= (int) $hall['id'] ?>">
+                                                Закрыть продажи
+                                            </a>
+                                        <?php else: ?>
+                                            <a href="/?page=admin_hall_open_sales&amp;id=<?= (int) $hall['id'] ?>">
+                                                Открыть продажи
+                                            </a>
+                                        <?php endif; ?>
+
+                                        |
                                         <a href="/?page=admin_hall_edit&amp;id=<?= (int) $hall['id'] ?>">
                                             Редактировать
                                         </a>
 
                                         |
-
                                         <a href="/?page=admin_hall_seats&amp;id=<?= (int) $hall['id'] ?>">
-                                            Настроить местах
+                                            Настроить места
                                         </a>
+                                        /
+                                        <button
+                                            type="button"
+                                            class="button-danger"
+                                            data-popup-open="remove-hall-<?= (int) $hall['id'] ?>"
+                                        >
+                                        </button>
                                     </td>
-                                    </tr>
+                                </tr>
+                                <div 
+                                    class = "popup"
+                                    id="remove-hall-<?= (int) $hall['id'] ?>"
+                                >
+                                    <div class="popup__content">
+                                        <h2>Удалить зал?</h2>
+                                        <p>
+                                            Зал
+                                            "<?= htmlspecialchars(
+                                                (string) $hall['name'],
+                                                ENT_QUOTES | ENT_SUBSTITUTE, 
+                                                'UTF-8'
+                                            ) ?>"
+                                            будет удалён безвозвратно вместе со схемой мест.
+                                        </p>
+
+                                        <div class="popup__actions">
+                                            <a 
+                                                class="button-danger"
+                                                href="/?page=admin_hall_delete&amp;id=<?= (int) $hall['id'] ?>"
+                                            >
+                                                Удалить
+                                            </a>
+
+                                            <button 
+                                                type="button"
+                                                data-popup-close
+                                            >
+                                                Отмена
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
                             <?php endforeach; ?>
                         </tbody>
                     </table>

@@ -215,23 +215,24 @@ try {
                     screenings.start_at,
                     screenings.end_at,
                     screenings.is_active AS screening_is_active,
+                    halls.is_active AS hall_is_active,
                     movies.title AS movie_title,
                     halls.name AS hall_name,
                     seats.row_num,
                     seats.seat_number,
                     seats.type AS seat_type
-                 FROM tickets
-                 INNER JOIN screenings
+                FROM tickets
+                INNER JOIN screenings
                     ON screenings.id = tickets.screening_id
-                 INNER JOIN movies
+                INNER JOIN movies
                     ON movies.id = screenings.movie_id
-                 INNER JOIN seats
+                INNER JOIN seats
                     ON seats.id = tickets.seat_id
-                 INNER JOIN halls
+                INNER JOIN halls
                     ON halls.id = screenings.hall_id
-                 WHERE tickets.booking_code = :booking_code
-                   AND seats.hall_id = screenings.hall_id
-                 LIMIT 1'
+                WHERE tickets.booking_code = :booking_code
+                AND seats.hall_id = screenings.hall_id
+                LIMIT 1'
             );
 
             $statement->execute([
@@ -248,6 +249,24 @@ try {
                 $error =
                     'Билет не найден. Проверьте код или ссылку.';
             } else {
+                if (
+                    (int) $loadedTicket['screening_is_active'] !== 1
+                    || (int) $loadedTicket['hall_is_active'] !== 1
+                ) {
+                    http_response_code(404);
+
+                    $error =
+                        'Билет недоступен: сеанс отменён '
+                        . 'или продажи в зале закрыты.';
+
+                    $ticket = null;
+
+                    require dirname(__DIR__, 2)
+                        . '/resources/views/client/ticket.php';
+
+                    exit;
+                }
+                
                 $ticketPrice = clientTicketMoney(
                     $loadedTicket['price'] === null
                         ? null

@@ -41,9 +41,10 @@ if (!in_array($method, ['GET', 'POST'], true)) {
 }
 
 $isEdit = ($page === 'admin_movie_edit');
+$isDelete = ($page === 'admin_movie_delete');
 $movieId = null;
 
-if ($isEdit) {
+if ($isEdit || $isDelete) {
     $movieId = filter_var(
         $_GET['id'] ?? null,
         FILTER_VALIDATE_INT,
@@ -87,6 +88,73 @@ try {
         PDO::ATTR_ERRMODE,
         PDO::ERRMODE_EXCEPTION
     );
+
+    if (isDelete) {
+        $statement = $pdo->prepare(
+            'SELECT id
+            FROM screenings
+            WHERE movie_id = :movie_id
+            LIMIT 1'
+        );
+
+        $statement->execute([
+            'movie_id' => $movieId,
+        ]);
+
+        if ($statement->fetchColumn() != false) {
+            $_SESSION['movies_error'] = 
+            'Нельзя удалить фильм: у него есть сеансы.' . 'Сначала удалите сеансы';
+
+            header('Location: /?page=admin_movies', true, 303);
+            exit;
+        }
+
+        $statement = $pdo->prepare(
+            'DELETE FROM movies
+            WHERE id = :id'
+        );
+
+        $statement->execute([
+            'id' => $movieId,
+        ]);
+
+        $_SESSION['movies_notice'] = 'Фильм удален.';
+
+        header('Location: /?page=admin_movies', true, 303);
+        exit;
+    }
+
+    if ($isDelete) {
+        $statement = $pdo->prepare(
+            'SELECT id
+            FROM screenings
+            WHERE movie_id = :movie_id
+            LIMIT 1'
+        );
+
+        $statement->execute(['movie_id' => $movieId]);
+
+        if ($statement->fetchColumn() !== false) {
+            $_SESSION['movies_error'] =
+                'Нельзя удалить фильм: у него есть сеансы. '
+                . 'Сначала удалите сеансы.';
+
+            header('Location: /?page=admin_movies', true, 303);
+            exit;
+        }
+
+        $statement = $pdo->prepare(
+            'DELETE FROM movies
+            WHERE id = :id'
+        );
+
+        $statement->execute(['id' => $movieId]);
+
+        $_SESSION['movies_notice'] = 'Фильм удалён.';
+
+        header('Location: /?page=admin_movies', true, 303);
+        exit;
+    }
 
     if ($isEdit) {
         $statement = $pdo->prepare(
@@ -389,22 +457,68 @@ try {
     }
 
     $notice = '';
+    $errorNotice = '';
 
     if (!$isEdit && isset($_SESSION['movies_notice'])) {
         $notice = (string) $_SESSION['movies_notice'];
         unset($_SESSION['movies_notice']);
     }
 
+    if (!$isEdit && isset($_SESSION['movies_error'])) {
+        $errorNotice = (string) $_SESSION['movies_error'];
+        unset($_SESSION['movies_error']);
+    }
+
+    $errorNotice = $errorNotice ?? '';
+    
     require dirname(__DIR__, 2)
         . '/resources/views/admin/movies.php';
 
-} catch (Throwable $exception) {
-    error_log(
-        'Ошибка раздела фильмов: '
-        . $exception->getMessage()
-    );
+}   catch (Throwable $exception) {
+        error_log(
+            'Ошибка раздела фильмов: '
+            . $exception->getMessage()
+        );
 
-    http_response_code(500);
+        http_response_code(500);
+
+        function deleteMovie(PDO $pdo): void
+        {
+            $movieId =(int) ($_GET['id'] ?? 0);
+
+            if ($movieId <= 0) {
+                redirect('/?page=admin_movies');
+            }
+
+            $stmt = $pdo->prepare(
+                'SELECT COUNT(*) AS screenings_count
+                FROM screenings
+                WHERE movie_id = :movie_id'
+            );
+
+            $stmt->execute([
+                ':movie_id' => $movieId,
+            ]);
+
+            $screeningsCount = (int) ($stmt->fetch(PDO::FETCH_ASSOS)['screenings_count'] ?? 0);
+
+            if ($screeningsCount > 0) {
+                $_SESSION['admin_error'] = 'Нельзя удалить фильм: у него есть сеансы. Сначала удалите или перенесите сеансы.';
+                redirect('/?page=admin_movies');
+            }
+
+            $stmt = $pdo->prepare(
+                'DELETE FROM movies
+                WHERE id = :id'
+            );
+
+            $stmt->execute([
+                ':id' => $movieId,
+            ]);
+
+            $_SESSION['admin_success'] = 'Фильм удален.';
+            redirect('/?page=admin_movies');
+        }
 
     echo '<!doctype html><html lang="ru"><head>';
     echo '<meta charset="UTF-8">';

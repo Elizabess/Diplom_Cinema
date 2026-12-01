@@ -252,7 +252,17 @@ switch ($page) {
 
         header('Location: /?page=login');
         exit;
+    
+    case 'admin_hall_open_sales':
+        requireAdmin();
+        require __DIR__ . '/../src/Admin/hall_sales.php';
+        break;
 
+    case 'admin_hall_close_sales':
+        requireAdmin();
+        require __DIR__ . '/../src/Admin/hall_delete.php';
+        break;
+        
     case 'admin_halls':
         $admin = requireAdmin();
 
@@ -463,11 +473,13 @@ switch ($page) {
     
     case 'admin_movies':
     case 'admin_movie_edit':
+    case 'admin_movie_delete':
         require __DIR__ . '/../src/Admin/movies.php';
         break;
      
     case 'admin_screenings':
     case 'admin_screening_edit':
+    case 'admin_screenings_delete':
         require __DIR__ . '/../src/Admin/screenings.php';
         break;
 
@@ -479,6 +491,17 @@ switch ($page) {
         require __DIR__ . '/../src/Client/booking_result.php';
         break;
     
+    case 'admin_hall_delete':
+        requireAdmin();
+        require __DIR__ . '/../src/Admin/hall_delete.php';
+        break;
+
+    case 'admin_movie_delete':
+        requireAdmin();
+        require __DIR__ .'/../src/Admin/Movies.php';
+        deleteMovie($pdo);
+        break;
+
     case 'schedule':
     case 'home':
         require __DIR__ . '/../src/Client/home.php';

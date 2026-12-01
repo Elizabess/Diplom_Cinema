@@ -32,6 +32,12 @@
             </p>
         <?php endif; ?>
 
+        <?php if (!empty($errorNotice)): ?>
+            <p class="notice notice-error" role="alert">
+                <?= movieEscape($errorNotice) ?>
+            </p>
+        <?php endif; ?>
+
         <section class="card">
             <h2>
                 <?= $isEdit ? 'Данные фильма' : 'Добавить фильм' ?>
@@ -272,8 +278,48 @@
                                             <a href="/?page=admin_movie_edit&amp;id=<?= (int) $item['id'] ?>">
                                                 Редактировать
                                             </a>
+
+                                            |
+
+                                            <button
+                                                type="button"
+                                                class="button-danger"
+                                                data-popup-open="remove-movie-<?= (int) $item['id'] ?>"
+                                            >
+                                                Удалить
+                                            </button>
                                         </td>
                                     </tr>
+                                    <div
+                                        class="popup"
+                                        id="remove-movie-<?= (int) $item['id'] ?>"
+                                    >
+                                        <div class="popup__content">
+                                            <h2>Удалить фильм?</h2>
+
+                                            <p>
+                                                Фильм
+                                                «<?= movieEscape((string) $item['title']) ?>»
+                                                будет удалён безвозвратно.
+                                            </p>
+
+                                            <div class="popup__actions">
+                                                <a
+                                                    class="button-danger"
+                                                    href="/?page=admin_movie_delete&amp;id=<?= (int) $item['id'] ?>"
+                                                >
+                                                    Удалить
+                                                </a>
+
+                                                <button
+                                                    type="button"
+                                                    data-popup-close
+                                                >
+                                                    Отмена
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
                                 <?php endforeach; ?>
                             </tbody>
                         </table>
@@ -281,7 +327,6 @@
                 <?php endif; ?>
             </section>
         <?php endif; ?>
-
         <p>
             <a href="/?page=admin">
                 Назад в панель администратора

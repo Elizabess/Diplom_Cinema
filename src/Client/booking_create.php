@@ -140,10 +140,11 @@ try {
             end_at,
             price_standard,
             price_vip,
-            is_active
-         FROM screenings
-         WHERE id = :id
-         FOR UPDATE'
+            is_active,
+            halls.is_active AS hall_is_active
+        FROM screenings
+        WHERE id = :id
+        FOR UPDATE'
     );
 
     $statement->execute([
@@ -210,7 +211,8 @@ try {
         );
     }
 
-    if ((int) $screening['is_active'] !== 1) {
+    if ((int) $screening['is_active'] !== 1
+        || (int) ($screenings['hall_is_active'] ?? 0) !== 1) {
         throw new RuntimeException(
             'Сеанс сейчас недоступен для бронирования.'
         );

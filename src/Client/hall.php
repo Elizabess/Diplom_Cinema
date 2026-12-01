@@ -134,6 +134,7 @@ try {
             screenings.price_vip,
             screenings.is_active,
             movies.title AS movie_title,
+            halls.is_active AS hall_is_active,
             halls.name AS hall_name,
             halls.rows_count,
             halls.seats_per_row_count
@@ -159,12 +160,15 @@ try {
         );
     }
 
-    if ((int) $screening['is_active'] !== 1) {
-        http_response_code(409);
+    if (
+        (int) $screening['is_active'] !== 1
+        || (int) ($screening['hall_is_active'] ?? 0) !== 1
+        ) {
+            http_response_code(409);
 
-        throw new RuntimeException(
-            'Сеанс сейчас недоступен.'
-        );
+            throw new RuntimeException(
+                'Сеанс сейчас недоступен.'
+            );
     }
 
     $startDate = DateTimeImmutable::createFromFormat(
